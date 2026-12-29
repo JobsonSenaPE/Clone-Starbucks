@@ -1,50 +1,73 @@
+"use strict";
 
+const imagemCopo = document.querySelector(".imagem-copo");
+const descricaoSelecionada = document.querySelector("#descricao-selecionada");
+const statusSelecao = document.querySelector(".status-selecao");
+const botoes = Array.from(document.querySelectorAll(".botao-menu"));
 
-// Clean, production-ready script: removed stray debug variables/logs
+function selecionarOpcao(botao, anunciar = true) {
+  const imagem = botao.dataset.image;
+  const cor = botao.dataset.color;
+  const nome = botao.dataset.name;
+  const textoAlternativo = botao.dataset.alt;
 
-// element reference for the large cup image
-const imagemCopoEl = document.querySelector('.imagem-copo');
-const circulo = document.querySelector('.circulo');
+  if (!imagem || !cor || !nome || !textoAlternativo || !imagemCopo) {
+    return;
+  }
 
-// utility used by thumbnails: update both main image and cirulo color
-function applyThumbSelection(imgSrc, color) {
-    if (imagemCopoEl && imgSrc) imagemCopoEl.src = imgSrc;
-    if (circulo && color) circulo.style.backgroundColor = color;
+  imagemCopo.src = imagem;
+  imagemCopo.alt = textoAlternativo;
+  document.documentElement.style.setProperty("--cor-destaque", cor);
+
+  botoes.forEach((item) => {
+    const selecionado = item === botao;
+    item.classList.toggle("is-selected", selecionado);
+    item.setAttribute("aria-pressed", String(selecionado));
+  });
+
+  if (descricaoSelecionada) {
+    descricaoSelecionada.textContent = `Opção selecionada: ${nome}.`;
+  }
+
+  if (anunciar && statusSelecao) {
+    statusSelecao.textContent = `${nome} selecionado.`;
+  }
 }
 
-// wire up thumbnail interactions (click + keyboard) using data attributes
-function initThumbnails() {
-    const thumbs = Array.from(document.querySelectorAll('.botao-menu'));
-    if (!thumbs.length) return;
+botoes.forEach((botao, indice) => {
+  const imagem = botao.dataset.image;
 
-    thumbs.forEach(thumb => {
-        // make interactive and accessible
-        thumb.tabIndex = 0;
+  if (imagem) {
+    const preCarregamento = new Image();
+    preCarregamento.src = imagem;
+  }
 
-        const img = thumb.dataset.img;
-        const color = thumb.dataset.color || null;
+  botao.addEventListener("click", () => selecionarOpcao(botao));
 
-        // click handler
-        thumb.addEventListener('click', () => {
-            applyThumbSelection(img, color);
-            thumbs.forEach(t => t.classList.remove('selected'));
-            thumb.classList.add('selected');
-        });
+  botao.addEventListener("keydown", (evento) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(evento.key)) {
+      return;
+    }
 
-        // keyboard activation (Enter / Space)
-        thumb.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                thumb.click();
-            }
-        });
-    });
+    evento.preventDefault();
 
-    // set initial selected state if one matches the current main image
-    const mainSrc = imagemCopoEl ? imagemCopoEl.getAttribute('src') : null;
-    const match = thumbs.find(t => t.dataset.img === mainSrc);
-    if (match) match.classList.add('selected');
+    let proximoIndice = indice;
+    if (evento.key === "ArrowLeft") {
+      proximoIndice = (indice - 1 + botoes.length) % botoes.length;
+    } else if (evento.key === "ArrowRight") {
+      proximoIndice = (indice + 1) % botoes.length;
+    } else if (evento.key === "Home") {
+      proximoIndice = 0;
+    } else if (evento.key === "End") {
+      proximoIndice = botoes.length - 1;
+    }
+
+    botoes[proximoIndice].focus();
+    selecionarOpcao(botoes[proximoIndice]);
+  });
+});
+
+const opcaoInicial = botoes.find((botao) => botao.getAttribute("aria-pressed") === "true") || botoes[0];
+if (opcaoInicial) {
+  selecionarOpcao(opcaoInicial, false);
 }
-
-// Initialize thumbnails when DOM is fully loaded (page loads script at end of body)
-initThumbnails();
