@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: JavaScript e referências locais
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Mostrar versão do Node.js
+        run: node --version
+
+      - name: Validar sintaxe do JavaScript
+        run: node --check script.js
+
+      - name: Validar sintaxe da checagem
+        run: node --check scripts/check.mjs
+
+      - name: Validar arquivos e referências locais
+        run: node scripts/check.mjs
